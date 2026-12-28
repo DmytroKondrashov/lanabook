@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lanabook mark: a thread running down and across, with two knots on it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M45.9,35.1V64.8H70.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.05"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M39.825,44.55a6.075,6.075 0 1,0 12.15,0a6.075,6.075 0 1,0 -12.15,0"
+        android:fillColor="#4353C4"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.05" />
+    <path
+        android:pathData="M57.375,64.8a6.075,6.075 0 1,0 12.15,0a6.075,6.075 0 1,0 -12.15,0"
+        android:fillColor="#FCEFC9"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.05" />
+</vector>

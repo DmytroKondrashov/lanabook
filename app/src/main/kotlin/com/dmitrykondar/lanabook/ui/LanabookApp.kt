@@ -1,0 +1,184 @@
+package com.dmitrykondar.lanabook.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.dmitrykondar.lanabook.R
+import com.dmitrykondar.lanabook.ui.capture.CaptureSheet
+import com.dmitrykondar.lanabook.ui.common.AppActions
+import com.dmitrykondar.lanabook.ui.common.CaptureMode
+import com.dmitrykondar.lanabook.ui.common.LocalAppActions
+import com.dmitrykondar.lanabook.ui.components.LanaIcon
+import com.dmitrykondar.lanabook.ui.folders.FolderDetailScreen
+import com.dmitrykondar.lanabook.ui.folders.FoldersScreen
+import com.dmitrykondar.lanabook.ui.folders.InboxScreen
+import com.dmitrykondar.lanabook.ui.navigation.DayPageKey
+import com.dmitrykondar.lanabook.ui.navigation.FolderKey
+import com.dmitrykondar.lanabook.ui.navigation.FoldersKey
+import com.dmitrykondar.lanabook.ui.navigation.InboxKey
+import com.dmitrykondar.lanabook.ui.navigation.NoteKey
+import com.dmitrykondar.lanabook.ui.navigation.NotesKey
+import com.dmitrykondar.lanabook.ui.navigation.SearchKey
+import com.dmitrykondar.lanabook.ui.navigation.TabKey
+import com.dmitrykondar.lanabook.ui.navigation.TaskKey
+import com.dmitrykondar.lanabook.ui.navigation.TodayKey
+import com.dmitrykondar.lanabook.ui.navigation.WeekKey
+import com.dmitrykondar.lanabook.ui.notes.NoteEditorScreen
+import com.dmitrykondar.lanabook.ui.notes.NotesScreen
+import com.dmitrykondar.lanabook.ui.search.SearchScreen
+import com.dmitrykondar.lanabook.ui.task.TaskDetailScreen
+import com.dmitrykondar.lanabook.ui.today.TodayScreen
+import com.dmitrykondar.lanabook.ui.week.WeekScreen
+import java.time.LocalDate
+import kotlinx.coroutines.launch
+
+private data class CaptureRequest(val mode: CaptureMode, val folderId: Long?)
+
+private data class Tab(val key: TabKey, val label: String, @DrawableRes val icon: Int)
+
+private val TABS =
+  listOf(
+    Tab(TodayKey, "Today", R.drawable.ic_sun),
+    Tab(WeekKey, "Week", R.drawable.ic_calendar),
+    Tab(NotesKey, "Notes", R.drawable.ic_page),
+    Tab(FoldersKey, "Folders", R.drawable.ic_folder),
+  )
+
+@Composable
+fun LanabookApp() {
+  val backStack = rememberNavBackStack(TodayKey)
+  val snackbar = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  var capture by remember { mutableStateOf<CaptureRequest?>(null) }
+
+  val actions =
+    remember(backStack) {
+      object : AppActions {
+        override fun navigate(key: NavKey) {
+          if (key is TabKey) selectTab(backStack, key) else backStack.add(key)
+        }
+
+        override fun back() {
+          if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        }
+
+        override fun openCapture(mode: CaptureMode, folderId: Long?) {
+          capture = CaptureRequest(mode, folderId)
+        }
+
+        override fun showMessage(text: String, actionLabel: String?, onAction: (suspend () -> Unit)?) {
+          scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(text, actionLabel, duration = if (actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) onAction?.invoke()
+          }
+        }
+
+        override fun showUndo(text: String, onUndo: suspend () -> Unit, onCommit: suspend () -> Unit) {
+          scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(text, "Undo", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onUndo() else onCommit()
+          }
+        }
+      }
+    }
+
+  val current = backStack.lastOrNull()
+  val tab = current as? TabKey
+  val folderForCapture = (current as? FolderKey)?.id
+  val showFab = tab != null || current is FolderKey || current is InboxKey
+
+  CompositionLocalProvider(LocalAppActions provides actions) {
+    Scaffold(
+      contentWindowInsets = WindowInsets(0),
+      snackbarHost = { SnackbarHost(snackbar, modifier = if (tab == null) Modifier.navigationBarsPadding() else Modifier) },
+      bottomBar = { if (tab != null) LanaNavBar(tab) { actions.navigate(it) } },
+      floatingActionButton = {
+        if (showFab) {
+          FloatingActionButton(
+            onClick = { actions.openCapture(if (current == NotesKey) CaptureMode.NOTE else CaptureMode.TASK, folderForCapture) },
+            shape = RoundedCornerShape(22.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(64.dp).then(if (tab == null) Modifier.navigationBarsPadding() else Modifier),
+          ) {
+            LanaIcon(R.drawable.ic_plus, "Quick capture", tint = MaterialTheme.colorScheme.onPrimary, size = 28.dp)
+          }
+        }
+      },
+    ) { padding ->
+      NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.padding(padding),
+        onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+        entryProvider =
+          entryProvider {
+            entry<TodayKey> { TodayScreen() }
+            entry<WeekKey> { WeekScreen() }
+            entry<NotesKey> { NotesScreen() }
+            entry<FoldersKey> { FoldersScreen() }
+            entry<InboxKey> { InboxScreen() }
+            entry<TaskKey> { TaskDetailScreen(it.id) }
+            entry<NoteKey> { NoteEditorScreen(noteId = it.id, dayPage = null) }
+            entry<DayPageKey> { NoteEditorScreen(noteId = null, dayPage = LocalDate.ofEpochDay(it.epochDay)) }
+            entry<FolderKey> { FolderDetailScreen(it.id) }
+            entry<SearchKey> { SearchScreen(it.folderId, it.tagId) }
+          },
+      )
+    }
+    capture?.let { req -> CaptureSheet(mode = req.mode, folderId = req.folderId, onDismiss = { capture = null }) }
+  }
+}
+
+/** Tabs keep Today underneath, so Back from any tab lands on Today. */
+private fun selectTab(backStack: MutableList<NavKey>, tab: TabKey) {
+  backStack.clear()
+  backStack.add(TodayKey)
+  if (tab != TodayKey) backStack.add(tab)
+}
+
+@Composable
+private fun LanaNavBar(selected: TabKey, onSelect: (TabKey) -> Unit) {
+  NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    TABS.forEach { t ->
+      NavigationBarItem(
+        selected = t.key == selected,
+        onClick = { onSelect(t.key) },
+        icon = { LanaIcon(t.icon, null, tint = if (t.key == selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) },
+        label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
+        colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
+      )
+    }
+  }
+}
