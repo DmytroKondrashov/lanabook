@@ -87,7 +87,8 @@ dependencies {
   androidTestImplementation(libs.androidx.test.runner)
   androidTestImplementation(libs.androidx.test.espresso.core)
 
-  // Navigation
+  // Navigation (keys are @Serializable; declared explicitly so test libraries agree on the version)
+  implementation(libs.kotlinx.serialization.core)
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
@@ -96,6 +97,7 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.room.ktx)
   ksp(libs.androidx.room.compiler)
+  androidTestImplementation(libs.androidx.room.testing)
 
   // Dependency injection
   implementation(libs.hilt.android)

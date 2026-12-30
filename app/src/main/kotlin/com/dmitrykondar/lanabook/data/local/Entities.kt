@@ -6,6 +6,8 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.dmitrykondar.lanabook.model.Board
+import com.dmitrykondar.lanabook.model.BoardColumn
 import com.dmitrykondar.lanabook.model.Comment
 import com.dmitrykondar.lanabook.model.Folder
 import com.dmitrykondar.lanabook.model.Note
@@ -42,8 +44,9 @@ data class FolderEntity(
     [
       ForeignKey(TaskEntity::class, ["id"], ["parent_id"], onDelete = ForeignKey.CASCADE),
       ForeignKey(FolderEntity::class, ["id"], ["folder_id"], onDelete = ForeignKey.SET_NULL),
+      ForeignKey(BoardColumnEntity::class, ["id"], ["board_column_id"], onDelete = ForeignKey.SET_NULL),
     ],
-  indices = [Index("parent_id"), Index("folder_id"), Index("date")],
+  indices = [Index("parent_id"), Index("folder_id"), Index("date"), Index("board_column_id")],
 )
 data class TaskEntity(
   @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -58,6 +61,37 @@ data class TaskEntity(
   @ColumnInfo(name = "deleted_at") val deletedAt: Instant? = null,
   @ColumnInfo(name = "sort_order") val sortOrder: Long = 0,
   @ColumnInfo(name = "created_at") val createdAt: Instant = Instant.now(),
+  /** The kanban column this task sits in, if it is on a board. Only top-level tasks go on boards. */
+  @ColumnInfo(name = "board_column_id") val boardColumnId: Long? = null,
+  /** Order within its column. */
+  @ColumnInfo(name = "board_position", defaultValue = "0") val boardPosition: Long = 0,
+)
+
+/** A kanban board. Boards stand on their own: a task's folder and its board are independent. */
+@Entity(tableName = "boards")
+data class BoardEntity(
+  @PrimaryKey(autoGenerate = true) val id: Long = 0,
+  val name: String,
+  val yarn: Yarn?,
+  @ColumnInfo(name = "sort_order") val sortOrder: Int = 0,
+  @ColumnInfo(name = "created_at") val createdAt: Instant = Instant.now(),
+)
+
+/**
+ * A column on a board. Each board has exactly one [isDone] column, kept last: cards in it are done
+ * tasks, and the task's done state and this column move together.
+ */
+@Entity(
+  tableName = "board_columns",
+  foreignKeys = [ForeignKey(BoardEntity::class, ["id"], ["board_id"], onDelete = ForeignKey.CASCADE)],
+  indices = [Index("board_id")],
+)
+data class BoardColumnEntity(
+  @PrimaryKey(autoGenerate = true) val id: Long = 0,
+  @ColumnInfo(name = "board_id") val boardId: Long,
+  val name: String,
+  val position: Int,
+  @ColumnInfo(name = "is_done") val isDone: Boolean = false,
 )
 
 @Entity(tableName = "tags", indices = [Index(value = ["name"], unique = true)])
@@ -113,7 +147,13 @@ data class TaskRow(
   val commentCount: Int,
   val parentTitle: String?,
   val parentFolderId: Long?,
+  val boardId: Long?,
+  val boardName: String?,
+  val columnName: String?,
 )
+
+/** How many live cards each board holds. */
+data class BoardCount(val boardId: Long, val count: Int)
 
 /** One (task, tag) pair, for attaching tags to many rows at once. */
 data class TaskTagLink(val taskId: Long, @Embedded val tag: TagEntity)
@@ -125,5 +165,9 @@ fun TagEntity.toModel() = Tag(id, name, yarn)
 fun TaskEntity.toDetail() = TaskDetail(id, title, description, parentId, folderId, date, time, isDone, createdAt)
 
 fun CommentEntity.toModel() = Comment(id, taskId, body, createdAt)
+
+fun BoardEntity.toModel() = Board(id, name, yarn, sortOrder)
+
+fun BoardColumnEntity.toModel() = BoardColumn(id, boardId, name, position, isDone)
 
 fun NoteEntity.toModel() = Note(id, title, body, folderId, kind, date, pinned, updatedAt)

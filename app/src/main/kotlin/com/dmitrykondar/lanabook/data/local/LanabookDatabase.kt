@@ -1,5 +1,6 @@
 package com.dmitrykondar.lanabook.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
@@ -10,8 +11,19 @@ import java.time.LocalTime
 
 @Database(
   entities =
-    [FolderEntity::class, TaskEntity::class, TagEntity::class, TaskTagEntity::class, CommentEntity::class, NoteEntity::class],
-  version = 1,
+    [
+      FolderEntity::class,
+      TaskEntity::class,
+      TagEntity::class,
+      TaskTagEntity::class,
+      CommentEntity::class,
+      NoteEntity::class,
+      BoardEntity::class,
+      BoardColumnEntity::class,
+    ],
+  version = 2,
+  // v2 adds kanban boards. Room generates the steps from the exported schemas in app/schemas.
+  autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
 abstract class LanabookDatabase : RoomDatabase() {
@@ -24,6 +36,8 @@ abstract class LanabookDatabase : RoomDatabase() {
   abstract fun commentDao(): CommentDao
 
   abstract fun noteDao(): NoteDao
+
+  abstract fun boardDao(): BoardDao
 }
 
 /**

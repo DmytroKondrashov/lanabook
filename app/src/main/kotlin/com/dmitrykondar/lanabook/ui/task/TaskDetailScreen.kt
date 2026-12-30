@@ -74,6 +74,7 @@ import com.dmitrykondar.lanabook.ui.components.Pill
 import com.dmitrykondar.lanabook.ui.components.SectionLabel
 import com.dmitrykondar.lanabook.ui.components.TagChip
 import com.dmitrykondar.lanabook.ui.components.TagPickerDialog
+import com.dmitrykondar.lanabook.ui.navigation.BoardKey
 import com.dmitrykondar.lanabook.ui.navigation.TaskKey
 import com.dmitrykondar.lanabook.ui.theme.colors
 import kotlinx.coroutines.flow.drop
@@ -85,6 +86,7 @@ private enum class Picker {
   TIME,
   FOLDER,
   TAGS,
+  BOARD,
 }
 
 @Composable
@@ -93,6 +95,7 @@ fun TaskDetailScreen(taskId: Long) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val tree by viewModel.tree.collectAsStateWithLifecycle()
   val allTags by viewModel.allTags.collectAsStateWithLifecycle()
+  val boards by viewModel.boards.collectAsStateWithLifecycle()
   val actions = LocalAppActions.current
   val scope = rememberCoroutineScope()
   var picker by remember { mutableStateOf(Picker.NONE) }
@@ -141,7 +144,7 @@ fun TaskDetailScreen(taskId: Long) {
       // Stable keys keep focus in the add-subtask field while the list above it grows.
       // Where it lives
       item(key = "where") {
-        Row(Modifier.padding(top = 4.dp, bottom = 12.dp)) {
+        FlowRow(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           if (isSubtask) {
             Pill("in ${s.parent?.title ?: "task"}", icon = R.drawable.ic_subtasks, onClick = { s.parent?.let { actions.navigate(TaskKey(it.id)) } })
           } else {
@@ -153,6 +156,13 @@ fun TaskDetailScreen(taskId: Long) {
               content = c.ink,
               dashed = summary?.folderPath == null,
               onClick = { picker = Picker.FOLDER },
+            )
+            // Subtasks travel with their parent, so only top-level tasks get a board.
+            Pill(
+              summary?.boardName?.let { "$it · ${summary.columnName}" } ?: "Add to board",
+              icon = R.drawable.ic_board,
+              dashed = summary?.boardName == null,
+              onClick = { picker = Picker.BOARD },
             )
           }
         }
@@ -251,6 +261,14 @@ fun TaskDetailScreen(taskId: Long) {
       FolderPickerDialog(tree, task.folderId, "Move to folder", onPick = { viewModel.moveToFolder(it); picker = Picker.NONE }, onDismiss = { picker = Picker.NONE })
     Picker.TAGS ->
       TagPickerDialog(allTags, s.tags.map { it.id }.toSet(), onToggle = viewModel::setTag, onCreate = viewModel::createTag, onDismiss = { picker = Picker.NONE })
+    Picker.BOARD ->
+      BoardPickerDialog(
+        boards = boards,
+        currentBoardId = summary?.boardId,
+        onPick = { viewModel.setBoard(it); picker = Picker.NONE },
+        onOpen = { id -> picker = Picker.NONE; actions.navigate(BoardKey(id)) },
+        onDismiss = { picker = Picker.NONE },
+      )
     Picker.NONE -> Unit
   }
 }
@@ -362,4 +380,42 @@ private fun CommentBar(onSend: (String) -> Unit) {
       }
     }
   }
+}
+
+/** Choose which board the task sits on, or none. */
+@Composable
+private fun BoardPickerDialog(
+  boards: List<com.dmitrykondar.lanabook.data.BoardSummary>,
+  currentBoardId: Long?,
+  onPick: (Long?) -> Unit,
+  onOpen: (Long) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  androidx.compose.material3.AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Board") },
+    text = {
+      Column {
+        if (boards.isEmpty()) {
+          Text("No boards yet. Create one in the Boards tab.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val options = listOf<Pair<Long?, String>>(null to "Not on a board") + boards.map { it.board.id to it.board.name }
+        options.forEach { (id, name) ->
+          Row(
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(12.dp))
+              .background(if (id == currentBoardId) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+              .clickable { onPick(id) }
+              .heightIn(min = 48.dp)
+              .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            if (id != null && id == currentBoardId) TextButton(onClick = { onOpen(id) }) { Text("Open") }
+          }
+        }
+      }
+    },
+    confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+  )
 }

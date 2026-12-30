@@ -1,6 +1,7 @@
 package com.dmitrykondar.lanabook.data
 
 import androidx.room.withTransaction
+import com.dmitrykondar.lanabook.data.local.BoardDao
 import com.dmitrykondar.lanabook.data.local.CommentDao
 import com.dmitrykondar.lanabook.data.local.CommentEntity
 import com.dmitrykondar.lanabook.data.local.LanabookDatabase
@@ -42,6 +43,7 @@ constructor(
   private val db: LanabookDatabase,
   private val taskDao: TaskDao,
   private val tagDao: TagDao,
+  private val boardDao: BoardDao,
   private val commentDao: CommentDao,
   private val folders: FolderRepository,
   private val tags: TagRepository,
@@ -58,6 +60,11 @@ constructor(
   fun observeSubtasks(parentId: Long): Flow<List<TaskSummary>> = summaries(taskDao.observeSubtasks(parentId))
 
   fun observeAll(): Flow<List<TaskSummary>> = summaries(taskDao.observeAllAlive())
+
+  fun observeOnBoard(boardId: Long): Flow<List<TaskSummary>> = summaries(taskDao.observeOnBoard(boardId))
+
+  /** Open tasks on no board yet. */
+  fun observeOffBoard(): Flow<List<TaskSummary>> = summaries(taskDao.observeOffBoard())
 
   /** Tasks and subtasks whose title, description or comments contain [query]. */
   fun search(query: String): Flow<List<TaskSummary>> = summaries(taskDao.search(likePattern(query)))
@@ -101,13 +108,25 @@ constructor(
   /**
    * Marks a task done or not. With [completeSubtasks], its open subtasks are checked too. This never
    * decides on its own: callers ask the user first (see TaskCompletion).
+   *
+   * A task on a board follows along: done moves its card to the Done column, undone moves it from
+   * Done back to the first column.
    */
   suspend fun setDone(id: Long, done: Boolean, completeSubtasks: Boolean = false) =
     db.withTransaction {
       val now = clock.instant()
       taskDao.setDone(id, done, if (done) now else null)
       if (done && completeSubtasks) taskDao.completeSubtasks(id, now)
+      taskDao.get(id)?.boardColumnId?.let { syncColumn(id, it, done) }
     }
+
+  private suspend fun syncColumn(taskId: Long, columnId: Long, done: Boolean) {
+    val column = boardDao.getColumn(columnId) ?: return
+    if (column.isDone == done) return
+    val columns = boardDao.getColumns(column.boardId)
+    val target = (if (done) columns.firstOrNull { it.isDone } else columns.firstOrNull { !it.isDone }) ?: return
+    taskDao.place(taskId, target.id, taskDao.nextBoardPosition(target.id))
+  }
 
   /**
    * Checks or unchecks a subtask. Returns true when this was the last open subtask of a parent that
@@ -169,6 +188,10 @@ constructor(
       subtaskTotal = subtaskCount,
       subtaskDone = subtaskDone,
       commentCount = commentCount,
+      boardId = boardId,
+      columnId = task.boardColumnId,
+      boardName = boardName,
+      columnName = columnName,
     )
   }
 }

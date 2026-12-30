@@ -84,6 +84,25 @@ interface TaskDao {
 
   @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM tasks") suspend fun nextSortOrder(): Long
 
+  @Query("$TASK_ROW WHERE $ALIVE AND bc.board_id = :boardId ORDER BY t.board_position")
+  fun observeOnBoard(boardId: Long): Flow<List<TaskRow>>
+
+  /** Open top-level tasks that are on no board yet, for "add existing task". */
+  @Query("$TASK_ROW WHERE $ALIVE AND t.parent_id IS NULL AND t.board_column_id IS NULL AND t.is_done = 0")
+  fun observeOffBoard(): Flow<List<TaskRow>>
+
+  @Query("UPDATE tasks SET board_column_id = :columnId, board_position = :position WHERE id = :taskId")
+  suspend fun place(taskId: Long, columnId: Long?, position: Long)
+
+  @Query("SELECT COALESCE(MAX(board_position), -1) + 1 FROM tasks WHERE board_column_id = :columnId")
+  suspend fun nextBoardPosition(columnId: Long): Long
+
+  @Query("SELECT COALESCE(MIN(board_position), 1) - 1 FROM tasks WHERE board_column_id = :columnId")
+  suspend fun firstBoardPosition(columnId: Long): Long
+
+  @Query("SELECT * FROM tasks WHERE board_column_id = :columnId ORDER BY board_position")
+  suspend fun getInColumn(columnId: Long): List<TaskEntity>
+
   companion object {
     /** Every list query selects this shape so rows can show counts and their parent. */
     const val TASK_ROW =
@@ -91,8 +110,10 @@ interface TaskDao {
         "(SELECT COUNT(*) FROM tasks s WHERE s.parent_id = t.id AND s.deleted_at IS NULL) AS subtaskCount, " +
         "(SELECT COUNT(*) FROM tasks s WHERE s.parent_id = t.id AND s.deleted_at IS NULL AND s.is_done = 1) AS subtaskDone, " +
         "(SELECT COUNT(*) FROM comments c WHERE c.task_id = t.id) AS commentCount, " +
-        "p.title AS parentTitle, p.folder_id AS parentFolderId " +
-        "FROM tasks t LEFT JOIN tasks p ON p.id = t.parent_id"
+        "p.title AS parentTitle, p.folder_id AS parentFolderId, " +
+        "bc.board_id AS boardId, b.name AS boardName, bc.name AS columnName " +
+        "FROM tasks t LEFT JOIN tasks p ON p.id = t.parent_id " +
+        "LEFT JOIN board_columns bc ON bc.id = t.board_column_id LEFT JOIN boards b ON b.id = bc.board_id"
 
     /** Hidden while a delete can still be undone, including subtasks of a deleted task. */
     const val ALIVE = "t.deleted_at IS NULL AND (p.id IS NULL OR p.deleted_at IS NULL)"
@@ -173,4 +194,43 @@ interface NoteDao {
   suspend fun moveFolderContents(oldFolder: Long, newFolder: Long?)
 
   @Query("DELETE FROM notes WHERE folder_id IN (:folderIds)") suspend fun deleteInFolders(folderIds: List<Long>)
+}
+
+@Dao
+interface BoardDao {
+  @Query("SELECT * FROM boards ORDER BY sort_order, name") fun observeBoards(): Flow<List<BoardEntity>>
+
+  @Query("SELECT * FROM boards WHERE id = :id") fun observeBoard(id: Long): Flow<BoardEntity?>
+
+  @Query("SELECT * FROM boards WHERE id = :id") suspend fun getBoard(id: Long): BoardEntity?
+
+  @Query("SELECT * FROM board_columns ORDER BY board_id, position") fun observeAllColumns(): Flow<List<BoardColumnEntity>>
+
+  @Query("SELECT * FROM board_columns WHERE board_id = :boardId ORDER BY position")
+  fun observeColumns(boardId: Long): Flow<List<BoardColumnEntity>>
+
+  @Query("SELECT * FROM board_columns WHERE board_id = :boardId ORDER BY position")
+  suspend fun getColumns(boardId: Long): List<BoardColumnEntity>
+
+  @Query("SELECT * FROM board_columns WHERE id = :id") suspend fun getColumn(id: Long): BoardColumnEntity?
+
+  @Query(
+    "SELECT bc.board_id AS boardId, COUNT(*) AS count FROM tasks t JOIN board_columns bc ON bc.id = t.board_column_id " +
+      "WHERE t.deleted_at IS NULL GROUP BY bc.board_id"
+  )
+  fun observeCounts(): Flow<List<BoardCount>>
+
+  @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM boards") suspend fun nextSortOrder(): Int
+
+  @Insert suspend fun insertBoard(board: BoardEntity): Long
+
+  @Update suspend fun updateBoard(board: BoardEntity)
+
+  @Query("DELETE FROM boards WHERE id = :id") suspend fun deleteBoard(id: Long)
+
+  @Insert suspend fun insertColumn(column: BoardColumnEntity): Long
+
+  @Update suspend fun updateColumns(vararg columns: BoardColumnEntity)
+
+  @Query("DELETE FROM board_columns WHERE id = :id") suspend fun deleteColumn(id: Long)
 }

@@ -33,6 +33,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.dmitrykondar.lanabook.R
+import com.dmitrykondar.lanabook.ui.boards.BoardScreen
+import com.dmitrykondar.lanabook.ui.boards.BoardsScreen
 import com.dmitrykondar.lanabook.ui.capture.CaptureSheet
 import com.dmitrykondar.lanabook.ui.common.AppActions
 import com.dmitrykondar.lanabook.ui.common.CaptureMode
@@ -41,6 +43,8 @@ import com.dmitrykondar.lanabook.ui.components.LanaIcon
 import com.dmitrykondar.lanabook.ui.folders.FolderDetailScreen
 import com.dmitrykondar.lanabook.ui.folders.FoldersScreen
 import com.dmitrykondar.lanabook.ui.folders.InboxScreen
+import com.dmitrykondar.lanabook.ui.navigation.BoardKey
+import com.dmitrykondar.lanabook.ui.navigation.BoardsKey
 import com.dmitrykondar.lanabook.ui.navigation.DayPageKey
 import com.dmitrykondar.lanabook.ui.navigation.FolderKey
 import com.dmitrykondar.lanabook.ui.navigation.FoldersKey
@@ -71,6 +75,7 @@ private val TABS =
     Tab(WeekKey, "Week", R.drawable.ic_calendar),
     Tab(NotesKey, "Notes", R.drawable.ic_page),
     Tab(FoldersKey, "Folders", R.drawable.ic_folder),
+    Tab(BoardsKey, "Boards", R.drawable.ic_board),
   )
 
 @Composable
@@ -116,7 +121,8 @@ fun LanabookApp() {
   val current = backStack.lastOrNull()
   val tab = current as? TabKey
   val folderForCapture = (current as? FolderKey)?.id
-  val showFab = tab != null || current is FolderKey || current is InboxKey
+  // Boards add cards inside their columns instead.
+  val showFab = (tab != null && tab != BoardsKey) || current is FolderKey || current is InboxKey
 
   CompositionLocalProvider(LocalAppActions provides actions) {
     Scaffold(
@@ -154,6 +160,8 @@ fun LanabookApp() {
             entry<DayPageKey> { NoteEditorScreen(noteId = null, dayPage = LocalDate.ofEpochDay(it.epochDay)) }
             entry<FolderKey> { FolderDetailScreen(it.id) }
             entry<SearchKey> { SearchScreen(it.folderId, it.tagId) }
+            entry<BoardsKey> { BoardsScreen() }
+            entry<BoardKey> { BoardScreen(it.id) }
           },
       )
     }

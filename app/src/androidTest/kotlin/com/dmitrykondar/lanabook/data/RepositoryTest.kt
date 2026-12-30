@@ -35,7 +35,7 @@ class RepositoryTest {
     db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LanabookDatabase::class.java).build()
     folders = FolderRepository(db, db.folderDao(), db.taskDao(), db.noteDao())
     tags = TagRepository(db, db.tagDao())
-    tasks = TaskRepository(db, db.taskDao(), db.tagDao(), db.commentDao(), folders, tags, clock)
+    tasks = TaskRepository(db, db.taskDao(), db.tagDao(), db.boardDao(), db.commentDao(), folders, tags, clock)
     notes = NoteRepository(db.noteDao(), clock)
     search = SearchRepository(tasks, notes, folders, tags)
   }
