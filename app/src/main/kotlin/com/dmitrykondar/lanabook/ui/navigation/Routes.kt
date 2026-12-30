@@ -14,6 +14,8 @@ sealed interface TabKey : NavKey
 
 @Serializable data object FoldersKey : TabKey
 
+@Serializable data object BoardsKey : TabKey
+
 @Serializable data class TaskKey(val id: Long) : NavKey
 
 @Serializable data class NoteKey(val id: Long) : NavKey
@@ -25,3 +27,5 @@ sealed interface TabKey : NavKey
 @Serializable data object InboxKey : NavKey
 
 @Serializable data class SearchKey(val folderId: Long? = null, val tagId: Long? = null) : NavKey
+
+@Serializable data class BoardKey(val id: Long) : NavKey

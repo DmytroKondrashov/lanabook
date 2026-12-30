@@ -2,6 +2,7 @@ package com.dmitrykondar.lanabook.di
 
 import android.content.Context
 import androidx.room.Room
+import com.dmitrykondar.lanabook.data.local.BoardDao
 import com.dmitrykondar.lanabook.data.local.CommentDao
 import com.dmitrykondar.lanabook.data.local.FolderDao
 import com.dmitrykondar.lanabook.data.local.LanabookDatabase
@@ -39,6 +40,8 @@ object DataModule {
   @Provides fun commentDao(db: LanabookDatabase): CommentDao = db.commentDao()
 
   @Provides fun noteDao(db: LanabookDatabase): NoteDao = db.noteDao()
+
+  @Provides fun boardDao(db: LanabookDatabase): BoardDao = db.boardDao()
 
   /** Injected so tests can pin "today". */
   @Provides fun clock(): Clock = Clock.systemDefaultZone()

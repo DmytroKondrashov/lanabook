@@ -41,6 +41,11 @@ data class TaskSummary(
   val subtaskTotal: Int,
   val subtaskDone: Int,
   val commentCount: Int,
+  /** Where the task sits on a kanban board, if anywhere. */
+  val boardId: Long? = null,
+  val columnId: Long? = null,
+  val boardName: String? = null,
+  val columnName: String? = null,
 ) {
   val isSubtask: Boolean
     get() = parentId != null
@@ -88,3 +93,7 @@ data class FolderNode(
   val yarn: Yarn,
   val hasChildren: Boolean,
 )
+
+data class Board(val id: Long, val name: String, val yarn: Yarn?, val sortOrder: Int)
+
+data class BoardColumn(val id: Long, val boardId: Long, val name: String, val position: Int, val isDone: Boolean)

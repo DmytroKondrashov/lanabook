@@ -3,7 +3,11 @@
 A planner and notes app in one: each day is a **thread** of tasks, every task can carry a long
 description, subtasks and comments, and folders (nested to any depth) hold tasks and notes.
 
-Design and business-logic diagrams: https://claude.ai/artifact/7PwJzbXm9sjrMYM1SWfnae (private canvas).
+Design documents (private links; ask the owner for access):
+- **Design canvas** — screens, style foundations and business-logic diagrams:
+  https://claude.ai/artifact/7PwJzbXm9sjrMYM1SWfnae
+- **Entity map** — interactive diagram of the stored entities: fields, foreign keys, delete
+  behaviour and rules (database v2): https://claude.ai/artifact/AoGMUiBh9NpbyzoT8vKghr
 
 ## What's in v1
 - **Today** — the day thread: timed tasks in order with a now-marker, overdue tasks on top, an
@@ -18,6 +22,10 @@ Design and business-logic diagrams: https://claude.ai/artifact/7PwJzbXm9sjrMYM1S
   delete (keep contents or delete everything). Folder detail lists subfolders, tasks and notes.
 - **Search** — folders, tasks, subtasks, notes and tags; filters for folder (+ subfolders), tags
   (any/all), open/done and type.
+- **Boards (kanban)** — standalone boards with columns (To do → Doing → Done by default). Long-press
+  a card to drag it to another column, or use its menu (Move to…, Move to top, Take off the board).
+  Add, rename, reorder and delete columns; add cards as new tasks or pick existing ones. Task detail
+  shows which board and column a task is in, and can put it on a board or take it off.
 - Light and dark themes, Lanabook typography and app icon.
 
 ### Rules (see the Business logic page of the canvas)
@@ -28,6 +36,12 @@ Design and business-logic diagrams: https://claude.ai/artifact/7PwJzbXm9sjrMYM1S
 - Day pages are notes of kind `DAY_PAGE`, one per date, created on first text, removed when
   emptied, never in a folder.
 - Deleting a task hides it at once (Undo for ~10 s), then purges it; leftovers are purged on start.
+- Boards stand apart from folders: a top-level task can sit in one column of one board (subtasks
+  stay with their parent). Each board has one **Done** column, always last and never deletable,
+  linked both ways to the task's done state: moving a card into Done checks the task (asking first
+  if subtasks are open), checking a task anywhere moves its card to Done, and reopening moves it to
+  the first column. Deleting a column moves its cards to the first column; deleting a board keeps
+  its tasks.
 
 ### Not yet (phase 2)
 Reminders and notifications · home-screen widgets · repeating tasks · phone calendar events on
@@ -46,11 +60,11 @@ full-text index (search uses `LIKE`, fine for personal-sized data).
 app/src/main/kotlin/com/dmitrykondar/lanabook/
   model/          domain models, FolderTree (paths, colours, nesting rules)
   domain/         CaptureParser (quick-capture language)
-  data/           repositories: Folder, Task, Tag, Note, Search — the business rules live here
+  data/           repositories: Folder, Task, Tag, Note, Board, Search — the business rules live here
   data/local/     Room entities, DAOs, database
   di/             Hilt modules
   ui/             app shell (LanabookApp), navigation keys, theme, shared components
-  ui/<screen>/    today, week, notes, folders, task, search, capture
+  ui/<screen>/    today, week, notes, folders, boards, task, search, capture
 ```
 
 ## Running it locally
@@ -98,7 +112,7 @@ After a code change, run `./gradlew installDebug` again.
 ### Tests
 ```sh
 ./gradlew testDebugUnitTest             # JVM tests: parser, folder tree, search filters
-./gradlew connectedDebugAndroidTest     # repository tests on a running device (real SQLite)
+./gradlew connectedDebugAndroidTest     # repository, board and migration tests on a running device (real SQLite)
 ```
 `connectedDebugAndroidTest` uninstalls the app when it finishes; run `installDebug` again afterwards.
 
@@ -122,5 +136,6 @@ subtasks in a row, checking a task that still has open subtasks, long-pressing a
 ## Notes
 - Kotlin is pinned to 2.4.x until Hilt supports Kotlin 2.5 metadata.
 - `compileSdk` is 37.2 (required by current Compose); `minSdk` 26.
-- Database is at version 1 with no migrations yet — fine while unreleased; add a `Migration`
-  (and bump the version) for any schema change after the first release.
+- Database is at version 2 (v2 added boards via a Room auto-migration, covered by `MigrationTest`).
+  For each schema change: bump the version, add an `AutoMigration` (or a manual `Migration`), commit
+  the new file in `app/schemas/`, and extend `MigrationTest`.

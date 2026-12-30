@@ -2,6 +2,8 @@ package com.dmitrykondar.lanabook.ui.task
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dmitrykondar.lanabook.data.BoardRepository
+import com.dmitrykondar.lanabook.data.BoardSummary
 import com.dmitrykondar.lanabook.data.FolderRepository
 import com.dmitrykondar.lanabook.data.NewTask
 import com.dmitrykondar.lanabook.data.TagRepository
@@ -55,6 +57,7 @@ constructor(
   @Assisted private val taskId: Long,
   private val tasks: TaskRepository,
   private val tagRepo: TagRepository,
+  private val boardRepo: BoardRepository,
   folders: FolderRepository,
   private val clock: Clock,
   @ApplicationScope private val appScope: CoroutineScope,
@@ -72,6 +75,11 @@ constructor(
   val tree: StateFlow<FolderTree> = folders.tree.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderTree(emptyList()))
 
   val allTags: StateFlow<List<Tag>> = tagRepo.all.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  val boards: StateFlow<List<BoardSummary>> = boardRepo.boards.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  /** Puts the task on a board (first column, or Done if it's done), or takes it off with null. */
+  fun setBoard(boardId: Long?) = launch { if (boardId == null) boardRepo.removeFromBoard(taskId) else boardRepo.place(taskId, boardId) }
 
   private val detail = tasks.observeDetail(taskId)
 
