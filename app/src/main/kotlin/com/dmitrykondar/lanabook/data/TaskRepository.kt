@@ -63,6 +63,9 @@ constructor(
 
   fun observeOnBoard(boardId: Long): Flow<List<TaskSummary>> = summaries(taskDao.observeOnBoard(boardId))
 
+  /** Tasks and subtasks a note is attached to. */
+  fun observeForNote(noteId: Long): Flow<List<TaskSummary>> = summaries(taskDao.observeForNote(noteId))
+
   /** Open tasks on no board yet. */
   fun observeOffBoard(): Flow<List<TaskSummary>> = summaries(taskDao.observeOffBoard())
 
@@ -192,6 +195,7 @@ constructor(
       columnId = task.boardColumnId,
       boardName = boardName,
       columnName = columnName,
+      noteCount = noteCount,
     )
   }
 }

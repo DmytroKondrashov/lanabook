@@ -7,7 +7,7 @@ Design documents (private links; ask the owner for access):
 - **Design canvas** — screens, style foundations and business-logic diagrams:
   https://claude.ai/artifact/7PwJzbXm9sjrMYM1SWfnae
 - **Entity map** — interactive diagram of the stored entities: fields, foreign keys, delete
-  behaviour and rules (database v2): https://claude.ai/artifact/AoGMUiBh9NpbyzoT8vKghr
+  behaviour and rules (database v3): https://claude.ai/artifact/AoGMUiBh9NpbyzoT8vKghr
 
 ## What's in v1
 - **Today** — the day thread: timed tasks in order with a now-marker, overdue tasks on top, an
@@ -15,9 +15,11 @@ Design documents (private links; ask the owner for access):
 - **Week** — next seven days, a day strip, and the Inbox tray (tap a task to place it on a day).
 - **Quick capture** — one line, parsed as you type: `Call grandma tomorrow 3pm #family /Home`
   (days, times, `#tags`, `/Folder/Subfolder`; missing folders are created).
-- **Task detail** — title, day/time, folder, tags, long description, subtasks (one level, with
-  their own tags and comments), and a comment log. Delete with Undo.
-- **Notes** — notes and day pages, filters (day pages / in folders / pinned), pin, folder.
+- **Task detail** — title, day/time, folder, board, tags, long description, subtasks (one level,
+  with their own tags and comments), attached notes, and a comment log. Delete with Undo.
+- **Notes** — notes and day pages, filters (day pages / in folders / pinned), pin, folder. A note
+  can also be attached to tasks: create one from a task ("New note") or attach existing ones, from
+  either side.
 - **Folders** — nested tree with counts, Inbox, tags with counts; create, rename/recolour, move,
   delete (keep contents or delete everything). Folder detail lists subfolders, tasks and notes.
 - **Search** — folders, tasks, subtasks, notes and tags; filters for folder (+ subfolders), tags
@@ -34,7 +36,11 @@ Design documents (private links; ask the owner for access):
   open subtask suggests finishing the parent. Nothing completes silently.
 - Subtasks live with their parent: no folder or day of their own; tags are their own.
 - Day pages are notes of kind `DAY_PAGE`, one per date, created on first text, removed when
-  emptied, never in a folder.
+  emptied, never in a folder and never attached to a task.
+- Notes and tasks link many-to-many (`task_notes`): a note can sit on several tasks and a task can
+  have several notes, while every note still lives in Notes on its own. Deleting either side only
+  removes the link (Undo on a note delete restores its links). A note created from a task is filed
+  in the task's folder; a note left completely empty is discarded when you leave the editor.
 - Deleting a task hides it at once (Undo for ~10 s), then purges it; leftovers are purged on start.
 - Boards stand apart from folders: a top-level task can sit in one column of one board (subtasks
   stay with their parent). Each board has one **Done** column, always last and never deletable,
@@ -136,6 +142,7 @@ subtasks in a row, checking a task that still has open subtasks, long-pressing a
 ## Notes
 - Kotlin is pinned to 2.4.x until Hilt supports Kotlin 2.5 metadata.
 - `compileSdk` is 37.2 (required by current Compose); `minSdk` 26.
-- Database is at version 2 (v2 added boards via a Room auto-migration, covered by `MigrationTest`).
+- Database is at version 3 (v2 added boards, v3 task–note links; both Room auto-migrations, covered
+  by `MigrationTest`).
   For each schema change: bump the version, add an `AutoMigration` (or a manual `Migration`), commit
   the new file in `app/schemas/`, and extend `MigrationTest`.

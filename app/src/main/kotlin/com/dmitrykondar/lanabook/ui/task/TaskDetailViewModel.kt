@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.dmitrykondar.lanabook.data.BoardRepository
 import com.dmitrykondar.lanabook.data.BoardSummary
 import com.dmitrykondar.lanabook.data.FolderRepository
+import com.dmitrykondar.lanabook.data.NoteRepository
 import com.dmitrykondar.lanabook.data.NewTask
 import com.dmitrykondar.lanabook.data.TagRepository
 import com.dmitrykondar.lanabook.data.TaskRepository
 import com.dmitrykondar.lanabook.model.Comment
 import com.dmitrykondar.lanabook.model.FolderTree
+import com.dmitrykondar.lanabook.model.Note
+import com.dmitrykondar.lanabook.model.NoteKind
 import com.dmitrykondar.lanabook.model.Tag
 import com.dmitrykondar.lanabook.model.TaskDetail
 import com.dmitrykondar.lanabook.model.TaskSummary
@@ -58,6 +61,7 @@ constructor(
   private val tasks: TaskRepository,
   private val tagRepo: TagRepository,
   private val boardRepo: BoardRepository,
+  private val noteRepo: NoteRepository,
   folders: FolderRepository,
   private val clock: Clock,
   @ApplicationScope private val appScope: CoroutineScope,
@@ -77,6 +81,24 @@ constructor(
   val allTags: StateFlow<List<Tag>> = tagRepo.all.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
   val boards: StateFlow<List<BoardSummary>> = boardRepo.boards.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  /** Notes attached to this task. */
+  val notes: StateFlow<List<Note>> = noteRepo.observeForTask(taskId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  /** Notes that could be attached: regular notes not attached yet (day pages stay with their date). */
+  val attachableNotes: StateFlow<List<Note>> =
+    combine(noteRepo.all, notes) { all, attached ->
+        val ids = attached.mapTo(mutableSetOf()) { it.id }
+        all.filter { it.kind == NoteKind.NOTE && it.id !in ids }
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  fun attachNote(noteId: Long) = launch { noteRepo.attach(taskId, noteId) }
+
+  fun detachNote(noteId: Long) = launch { noteRepo.detach(taskId, noteId) }
+
+  /** Creates a note attached to this task, filed in the task's folder, and returns its id. */
+  suspend fun createNote(): Long = noteRepo.createForTask(taskId, state.value?.summary?.folderId)
 
   /** Puts the task on a board (first column, or Done if it's done), or takes it off with null. */
   fun setBoard(boardId: Long?) = launch { if (boardId == null) boardRepo.removeFromBoard(taskId) else boardRepo.place(taskId, boardId) }

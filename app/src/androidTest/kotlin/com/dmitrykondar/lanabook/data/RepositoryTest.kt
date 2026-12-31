@@ -204,4 +204,58 @@ class RepositoryTest {
     notes.saveDayPage(today, "")
     assertNull(notes.observeDayPage(today).first())
   }
+
+  @Test
+  fun notesAttachToManyTasksAndStayWhenUnlinked() = runTest {
+    val trip = folders.create("Trip", null, null)
+    val book = tasks.add(NewTask("Book the train", folderId = trip))
+    val pack = tasks.add(NewTask("Pack"))
+    val ideas = notes.createForTask(book, folderId = trip)
+    notes.update(ideas, "Lviv ideas", "Coffee at the old market")
+    notes.attach(pack, ideas)
+
+    assertEquals(listOf("Lviv ideas"), notes.observeForTask(book).first().map { it.title })
+    assertEquals(setOf("Book the train", "Pack"), tasks.observeForNote(ideas).first().map { it.title }.toSet())
+    // A note created from a task is filed with it.
+    assertEquals(trip, notes.observe(ideas).first()!!.folderId)
+    assertEquals(1, tasks.observeAll().first().single { it.id == book }.noteCount)
+
+    notes.detach(book, ideas)
+    assertEquals(emptyList<Any>(), notes.observeForTask(book).first())
+    assertEquals(listOf("Pack"), tasks.observeForNote(ideas).first().map { it.title })
+  }
+
+  @Test
+  fun deletingEitherSideOnlyRemovesTheLink() = runTest {
+    val task = tasks.add(NewTask("Plan trip"))
+    val note = notes.create("Ideas")
+    notes.attach(task, note)
+
+    tasks.softDelete(task)
+    // Hidden while Undo is possible, gone after the purge; the note stays.
+    assertEquals(emptyList<Any>(), tasks.observeForNote(note).first())
+    tasks.purge(task)
+    assertEquals("Ideas", notes.observe(note).first()!!.title)
+  }
+
+  @Test
+  fun undoingANoteDeleteRestoresItsLinks() = runTest {
+    val task = tasks.add(NewTask("Plan trip"))
+    val note = notes.create("Ideas")
+    notes.attach(task, note)
+
+    val undo = notes.delete(note)!!
+    assertEquals(emptyList<Any>(), notes.observeForTask(task).first())
+    undo()
+    assertEquals(listOf("Ideas"), notes.observeForTask(task).first().map { it.title })
+  }
+
+  @Test
+  fun dayPagesCannotBeAttached() = runTest {
+    val task = tasks.add(NewTask("Plan trip"))
+    notes.saveDayPage(today, "Slow Sunday.")
+    val page = notes.observeDayPage(today).first()!!
+    notes.attach(task, page.id)
+    assertEquals(emptyList<Any>(), notes.observeForTask(task).first())
+  }
 }

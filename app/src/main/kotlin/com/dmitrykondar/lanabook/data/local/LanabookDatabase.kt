@@ -20,10 +20,12 @@ import java.time.LocalTime
       NoteEntity::class,
       BoardEntity::class,
       BoardColumnEntity::class,
+      TaskNoteEntity::class,
     ],
-  version = 2,
-  // v2 adds kanban boards. Room generates the steps from the exported schemas in app/schemas.
-  autoMigrations = [AutoMigration(from = 1, to = 2)],
+  version = 3,
+  // v2 added kanban boards, v3 links notes to tasks. Room generates the steps from the exported
+  // schemas in app/schemas.
+  autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 abstract class LanabookDatabase : RoomDatabase() {

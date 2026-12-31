@@ -56,6 +56,7 @@ fun TaskSummary.metaLine(showFolder: Boolean = true): String =
       folderPath?.takeIf { showFolder }?.replace(" › ", " / "),
       if (subtaskTotal > 0) "$subtaskDone of $subtaskTotal" else null,
       tags.takeIf { it.isNotEmpty() }?.joinToString(" ") { "#" + it.name },
+      if (noteCount > 0) count(noteCount, "note") else null,
       if (commentCount > 0) "$commentCount ${if (commentCount == 1) "comment" else "comments"}" else null,
     )
     .joinToString(" · ")

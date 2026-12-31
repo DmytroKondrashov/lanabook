@@ -2,6 +2,7 @@ package com.dmitrykondar.lanabook.data
 
 import com.dmitrykondar.lanabook.data.local.NoteDao
 import com.dmitrykondar.lanabook.data.local.NoteEntity
+import com.dmitrykondar.lanabook.data.local.TaskNoteEntity
 import com.dmitrykondar.lanabook.data.local.toModel
 import com.dmitrykondar.lanabook.model.Note
 import com.dmitrykondar.lanabook.model.NoteKind
@@ -19,6 +20,26 @@ class NoteRepository @Inject constructor(private val noteDao: NoteDao, private v
   fun observe(id: Long): Flow<Note?> = noteDao.observe(id).map { it?.toModel() }
 
   fun observeInFolder(folderId: Long): Flow<List<Note>> = noteDao.observeInFolder(folderId).map { list -> list.map { it.toModel() } }
+
+  /** Notes attached to a task. */
+  fun observeForTask(taskId: Long): Flow<List<Note>> = noteDao.observeForTask(taskId).map { list -> list.map { it.toModel() } }
+
+  /** Attaches a note to a task. Day pages belong to their date and can't be attached. */
+  suspend fun attach(taskId: Long, noteId: Long) {
+    val note = noteDao.get(noteId) ?: return
+    if (note.kind == NoteKind.DAY_PAGE) return
+    noteDao.link(TaskNoteEntity(taskId, noteId))
+  }
+
+  /** Removes the link only; the note and the task both stay. */
+  suspend fun detach(taskId: Long, noteId: Long) = noteDao.unlink(taskId, noteId)
+
+  /** Creates a note already attached to a task, filed in the task's folder. Returns the note's id. */
+  suspend fun createForTask(taskId: Long, folderId: Long?): Long {
+    val id = create(title = "", folderId = folderId)
+    noteDao.link(TaskNoteEntity(taskId, id))
+    return id
+  }
 
   fun observeDayPage(date: LocalDate): Flow<Note?> = noteDao.observeDayPage(date).map { it?.toModel() }
 
@@ -63,10 +84,15 @@ class NoteRepository @Inject constructor(private val noteDao: NoteDao, private v
     noteDao.update(note.copy(pinned = pinned))
   }
 
-  /** Deletes the note and returns a function that puts it back, for an Undo snackbar. */
+  /** Deletes the note and returns a function that puts it back, links included, for an Undo snackbar. */
   suspend fun delete(id: Long): (suspend () -> Unit)? {
     val note = noteDao.get(id) ?: return null
+    val taskIds = noteDao.taskIdsFor(id)
     noteDao.delete(id)
-    return { noteDao.insert(note) }
+    return {
+      noteDao.insert(note)
+      // A task deleted in the meantime can't take its link back; skip it.
+      taskIds.forEach { runCatching { noteDao.link(TaskNoteEntity(it, note.id)) } }
+    }
   }
 }

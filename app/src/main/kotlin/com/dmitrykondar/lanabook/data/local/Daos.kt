@@ -84,6 +84,10 @@ interface TaskDao {
 
   @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM tasks") suspend fun nextSortOrder(): Long
 
+  /** Live tasks and subtasks a note is attached to. */
+  @Query("$TASK_ROW WHERE $ALIVE AND t.id IN (SELECT tn.task_id FROM task_notes tn WHERE tn.note_id = :noteId)")
+  fun observeForNote(noteId: Long): Flow<List<TaskRow>>
+
   @Query("$TASK_ROW WHERE $ALIVE AND bc.board_id = :boardId ORDER BY t.board_position")
   fun observeOnBoard(boardId: Long): Flow<List<TaskRow>>
 
@@ -110,6 +114,7 @@ interface TaskDao {
         "(SELECT COUNT(*) FROM tasks s WHERE s.parent_id = t.id AND s.deleted_at IS NULL) AS subtaskCount, " +
         "(SELECT COUNT(*) FROM tasks s WHERE s.parent_id = t.id AND s.deleted_at IS NULL AND s.is_done = 1) AS subtaskDone, " +
         "(SELECT COUNT(*) FROM comments c WHERE c.task_id = t.id) AS commentCount, " +
+        "(SELECT COUNT(*) FROM task_notes tn WHERE tn.task_id = t.id) AS noteCount, " +
         "p.title AS parentTitle, p.folder_id AS parentFolderId, " +
         "bc.board_id AS boardId, b.name AS boardName, bc.name AS columnName " +
         "FROM tasks t LEFT JOIN tasks p ON p.id = t.parent_id " +
@@ -189,6 +194,17 @@ interface NoteDao {
   @Update suspend fun update(note: NoteEntity)
 
   @Query("DELETE FROM notes WHERE id = :id") suspend fun delete(id: Long)
+
+  @Query(
+    "SELECT n.* FROM notes n JOIN task_notes tn ON tn.note_id = n.id WHERE tn.task_id = :taskId ORDER BY n.updated_at DESC"
+  )
+  fun observeForTask(taskId: Long): Flow<List<NoteEntity>>
+
+  @Query("SELECT task_id FROM task_notes WHERE note_id = :noteId") suspend fun taskIdsFor(noteId: Long): List<Long>
+
+  @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun link(link: TaskNoteEntity)
+
+  @Query("DELETE FROM task_notes WHERE task_id = :taskId AND note_id = :noteId") suspend fun unlink(taskId: Long, noteId: Long)
 
   @Query("UPDATE notes SET folder_id = :newFolder WHERE folder_id = :oldFolder")
   suspend fun moveFolderContents(oldFolder: Long, newFolder: Long?)

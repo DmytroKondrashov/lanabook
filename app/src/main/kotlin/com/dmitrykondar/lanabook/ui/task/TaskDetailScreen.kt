@@ -59,10 +59,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dmitrykondar.lanabook.R
 import com.dmitrykondar.lanabook.model.Comment
+import com.dmitrykondar.lanabook.model.Note
 import com.dmitrykondar.lanabook.model.TaskSummary
 import com.dmitrykondar.lanabook.model.Yarn
 import com.dmitrykondar.lanabook.ui.common.CompletionPrompts
 import com.dmitrykondar.lanabook.ui.common.LocalAppActions
+import com.dmitrykondar.lanabook.ui.common.displayTitle
+import com.dmitrykondar.lanabook.ui.common.preview
 import com.dmitrykondar.lanabook.ui.common.label
 import com.dmitrykondar.lanabook.ui.common.relativeLabel
 import com.dmitrykondar.lanabook.ui.components.FolderPickerDialog
@@ -74,7 +77,9 @@ import com.dmitrykondar.lanabook.ui.components.Pill
 import com.dmitrykondar.lanabook.ui.components.SectionLabel
 import com.dmitrykondar.lanabook.ui.components.TagChip
 import com.dmitrykondar.lanabook.ui.components.TagPickerDialog
+import com.dmitrykondar.lanabook.ui.components.YarnTile
 import com.dmitrykondar.lanabook.ui.navigation.BoardKey
+import com.dmitrykondar.lanabook.ui.navigation.NoteKey
 import com.dmitrykondar.lanabook.ui.navigation.TaskKey
 import com.dmitrykondar.lanabook.ui.theme.colors
 import kotlinx.coroutines.flow.drop
@@ -87,6 +92,7 @@ private enum class Picker {
   FOLDER,
   TAGS,
   BOARD,
+  NOTE,
 }
 
 @Composable
@@ -96,6 +102,8 @@ fun TaskDetailScreen(taskId: Long) {
   val tree by viewModel.tree.collectAsStateWithLifecycle()
   val allTags by viewModel.allTags.collectAsStateWithLifecycle()
   val boards by viewModel.boards.collectAsStateWithLifecycle()
+  val notes by viewModel.notes.collectAsStateWithLifecycle()
+  val attachable by viewModel.attachableNotes.collectAsStateWithLifecycle()
   val actions = LocalAppActions.current
   val scope = rememberCoroutineScope()
   var picker by remember { mutableStateOf(Picker.NONE) }
@@ -239,6 +247,28 @@ fun TaskDetailScreen(taskId: Long) {
         items(s.subtasks, key = { "s${it.id}" }) { sub -> SubtaskRow(sub, onToggle = { viewModel.completion.toggle(sub) }, onOpen = { actions.navigate(TaskKey(sub.id)) }) }
         item(key = "add-subtask") { AddLine("Add subtask", onAdd = viewModel::addSubtask) }
       }
+      // Notes: attached, not owned. Each still lives in the Notes tab.
+      item(key = "notes") {
+        SectionLabel(if (notes.isEmpty()) "Notes" else "Notes · ${notes.size}", modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
+      }
+      items(notes, key = { "n${it.id}" }) { note ->
+        AttachedNoteRow(note, onOpen = { actions.navigate(NoteKey(note.id)) }, onDetach = {
+          viewModel.detachNote(note.id)
+          actions.showMessage("Note detached. It’s still in Notes.", "Undo") { viewModel.attachNote(note.id) }
+        })
+      }
+      item(key = "note-actions") {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+          TextButton(onClick = { scope.launch { actions.navigate(NoteKey(viewModel.createNote())) } }) {
+            LanaIcon(R.drawable.ic_plus, null, size = 18.dp)
+            Text("New note", modifier = Modifier.padding(start = 6.dp))
+          }
+          TextButton(onClick = { picker = Picker.NOTE }) {
+            LanaIcon(R.drawable.ic_page, null, size = 18.dp)
+            Text("Attach a note", modifier = Modifier.padding(start = 6.dp))
+          }
+        }
+      }
       // Comments
       item(key = "comments") {
         SectionLabel(if (s.comments.isEmpty()) "Comments" else "Comments · ${s.comments.size}", modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
@@ -269,6 +299,8 @@ fun TaskDetailScreen(taskId: Long) {
         onOpen = { id -> picker = Picker.NONE; actions.navigate(BoardKey(id)) },
         onDismiss = { picker = Picker.NONE },
       )
+    Picker.NOTE ->
+      NotePickerDialog(attachable, onPick = { viewModel.attachNote(it.id) }, onDismiss = { picker = Picker.NONE })
     Picker.NONE -> Unit
   }
 }
@@ -417,5 +449,51 @@ private fun BoardPickerDialog(
       }
     },
     confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+  )
+}
+
+@Composable
+private fun AttachedNoteRow(note: Note, onOpen: () -> Unit, onDetach: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpen).heightIn(min = 56.dp).padding(start = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    YarnTile(R.drawable.ic_page, null, size = 32.dp)
+    Column(Modifier.weight(1f)) {
+      Text(note.displayTitle(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+      val preview = note.preview()
+      if (preview.isNotBlank()) {
+        Text(preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+      }
+    }
+    IconButton(onClick = onDetach) { LanaIcon(R.drawable.ic_close, "Detach ${note.displayTitle()}", size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+  }
+}
+
+/** Pick existing notes to attach. Stays open so several can be added. */
+@Composable
+private fun NotePickerDialog(notes: List<Note>, onPick: (Note) -> Unit, onDismiss: () -> Unit) {
+  var query by rememberSaveable { mutableStateOf("") }
+  val shown = notes.filter { query.isBlank() || it.displayTitle().contains(query.trim(), ignoreCase = true) || it.body.contains(query.trim(), ignoreCase = true) }
+  androidx.compose.material3.AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Attach a note") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.material3.OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text("Find a note") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (shown.isEmpty()) Text("No other notes to attach.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+          items(shown, key = { it.id }) { n ->
+            Column(Modifier.fillMaxWidth().clickable { onPick(n) }.heightIn(min = 52.dp).padding(vertical = 8.dp)) {
+              Text(n.displayTitle(), style = MaterialTheme.typography.bodyLarge)
+              val p = n.preview()
+              if (p.isNotBlank()) Text(p, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+          }
+        }
+      }
+    },
+    confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
   )
 }

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dmitrykondar.lanabook.data.FolderRepository
 import com.dmitrykondar.lanabook.data.NoteRepository
+import com.dmitrykondar.lanabook.data.TaskRepository
 import com.dmitrykondar.lanabook.di.ApplicationScope
 import com.dmitrykondar.lanabook.model.FolderTree
 import com.dmitrykondar.lanabook.model.Note
+import com.dmitrykondar.lanabook.model.TaskSummary
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -16,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -36,6 +39,7 @@ constructor(
   @Assisted private val noteId: Long?,
   @Assisted val dayPage: LocalDate?,
   private val notes: NoteRepository,
+  tasks: TaskRepository,
   folders: FolderRepository,
   @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
@@ -49,6 +53,23 @@ constructor(
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   val tree: StateFlow<FolderTree> = folders.tree.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderTree(emptyList()))
+
+  /** Tasks this note is attached to. Day pages can't be attached. */
+  val attachedTasks: StateFlow<List<TaskSummary>> =
+    (noteId?.let { tasks.observeForNote(it) } ?: flowOf(emptyList())).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  /** Tasks it could be attached to. */
+  val attachableTasks: StateFlow<List<TaskSummary>> =
+    (if (noteId == null) flowOf(emptyList()) else combine(tasks.observeAll(), attachedTasks) { all, on -> all.filter { t -> on.none { it.id == t.id } } })
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  fun attachTo(taskId: Long) {
+    noteId?.let { viewModelScope.launch { notes.attach(taskId, it) } }
+  }
+
+  fun detachFrom(taskId: Long) {
+    noteId?.let { viewModelScope.launch { notes.detach(taskId, it) } }
+  }
 
   /** The text as first loaded, so the editor can seed itself once. Null until known. */
   val initial = MutableStateFlow<Pair<String, String>?>(null)
@@ -93,6 +114,10 @@ constructor(
   }
 
   override fun onCleared() {
-    edits.value?.let { (t, b) -> appScope.launch { save(t, b) } }
+    val (title, body) = edits.value ?: initial.value ?: return
+    appScope.launch {
+      // A note left completely empty (e.g. "New note" then Back) isn't kept.
+      if (noteId != null && title.isBlank() && body.isBlank()) notes.delete(noteId) else if (edits.value != null) save(title, body)
+    }
   }
 }

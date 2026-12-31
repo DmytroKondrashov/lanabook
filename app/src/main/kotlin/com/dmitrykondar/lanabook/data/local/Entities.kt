@@ -121,6 +121,22 @@ data class CommentEntity(
   @ColumnInfo(name = "created_at") val createdAt: Instant = Instant.now(),
 )
 
+/**
+ * Links a note to a task (or subtask). Many-to-many: a note can sit on several tasks and a task can
+ * have several notes. Notes still live on their own; deleting either side only removes the link.
+ */
+@Entity(
+  tableName = "task_notes",
+  primaryKeys = ["task_id", "note_id"],
+  foreignKeys =
+    [
+      ForeignKey(TaskEntity::class, ["id"], ["task_id"], onDelete = ForeignKey.CASCADE),
+      ForeignKey(NoteEntity::class, ["id"], ["note_id"], onDelete = ForeignKey.CASCADE),
+    ],
+  indices = [Index("note_id")],
+)
+data class TaskNoteEntity(@ColumnInfo(name = "task_id") val taskId: Long, @ColumnInfo(name = "note_id") val noteId: Long)
+
 /** Notes and day pages. A day page has [kind] DAY_PAGE and a unique [date]; it never sits in a folder. */
 @Entity(
   tableName = "notes",
@@ -145,6 +161,7 @@ data class TaskRow(
   val subtaskCount: Int,
   val subtaskDone: Int,
   val commentCount: Int,
+  val noteCount: Int,
   val parentTitle: String?,
   val parentFolderId: Long?,
   val boardId: Long?,
