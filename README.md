@@ -28,7 +28,8 @@ Design documents (private links; ask the owner for access):
   a card to drag it to another column, or use its menu (Move to…, Move to top, Take off the board).
   Add, rename, reorder and delete columns; add cards as new tasks or pick existing ones. Task detail
   shows which board and column a task is in, and can put it on a board or take it off.
-- Light and dark themes, Lanabook typography and app icon.
+- Light and dark themes and Lanabook typography. App icon: a bunny peeking over an open book
+  (option A on the canvas's App icon page), with a monochrome layer for Android 13+ themed icons.
 
 ### Rules (see the Business logic page of the canvas)
 - Task lifecycle: Inbox (no day) → Scheduled → Done. Overdue is derived, not stored.
