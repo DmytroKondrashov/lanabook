@@ -34,6 +34,7 @@ import com.dmitrykondar.lanabook.ui.common.LocalAppActions
 import com.dmitrykondar.lanabook.ui.common.TaskCompletion
 import com.dmitrykondar.lanabook.ui.components.EmptyHint
 import com.dmitrykondar.lanabook.ui.components.LanaDatePickerDialog
+import com.dmitrykondar.lanabook.ui.components.BackPill
 import com.dmitrykondar.lanabook.ui.components.LanaIcon
 import com.dmitrykondar.lanabook.ui.components.TaskListRow
 import com.dmitrykondar.lanabook.ui.navigation.TaskKey
@@ -69,10 +70,7 @@ fun InboxScreen(viewModel: InboxViewModel = hiltViewModel()) {
   }
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = actions::back) {
-        LanaIcon(R.drawable.ic_back, null, size = 24.dp)
-        Text("Back", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-      }
+      BackPill("Back", onClick = actions::back)
     }
     LazyColumn(contentPadding = PaddingValues(bottom = 112.dp)) {
       item {

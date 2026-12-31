@@ -1,6 +1,9 @@
 package com.dmitrykondar.lanabook.ui.capture
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -58,6 +61,7 @@ import com.dmitrykondar.lanabook.ui.common.whenLabel
 import com.dmitrykondar.lanabook.ui.components.FolderPickerDialog
 import com.dmitrykondar.lanabook.ui.components.Pill
 import com.dmitrykondar.lanabook.ui.components.TagChip
+import com.dmitrykondar.lanabook.ui.components.YarnBall
 import com.dmitrykondar.lanabook.ui.navigation.NoteKey
 import com.dmitrykondar.lanabook.ui.navigation.TaskKey
 import com.dmitrykondar.lanabook.ui.theme.colors
@@ -102,7 +106,8 @@ fun CaptureSheet(mode: CaptureMode, folderId: Long?, onDismiss: () -> Unit, view
       Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding().imePadding(),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      SingleChoiceSegmentedButtonRow {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+      SingleChoiceSegmentedButtonRow(Modifier.weight(1f, fill = false)) {
         CaptureMode.entries.forEachIndexed { i, m ->
           SegmentedButton(
             selected = currentMode == m,
@@ -112,6 +117,9 @@ fun CaptureSheet(mode: CaptureMode, folderId: Long?, onDismiss: () -> Unit, view
             Text(if (m == CaptureMode.TASK) "Task" else "Note")
           }
         }
+      }
+      Box(Modifier.weight(1f))
+      YarnBall(size = 34.dp)
       }
       BasicTextField(
         state = input,
@@ -169,7 +177,7 @@ fun CaptureSheet(mode: CaptureMode, folderId: Long?, onDismiss: () -> Unit, view
       }
 
       Row(Modifier.fillMaxWidth()) {
-        Button(onClick = ::submit, enabled = text.isNotBlank(), modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = MaterialTheme.shapes.large) {
+        Button(onClick = ::submit, enabled = text.isNotBlank(), modifier = Modifier.weight(1f).heightIn(min = 54.dp), shape = CircleShape) {
           Text(
             when {
               currentMode == CaptureMode.NOTE -> "Save note"

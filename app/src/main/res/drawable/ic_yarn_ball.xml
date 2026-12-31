@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Lanabook mascot: a little ball of wool with a loose end. Fixed colours; reads on light and dark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M6,24 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0"
+        android:fillColor="#EDE4FF"
+        android:strokeColor="#5B3A9E"
+        android:strokeWidth="2.2" />
+    <path
+        android:pathData="M9,19c7,2 18,1 26,-6M7,27c9,3 21,1 30,-8M11,35c8,1 18,-2 24,-10M18,9c-2,8 0,22 8,30"
+        android:strokeColor="#5B3A9E"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M37,31c4,2 6,6 4,10"
+        android:strokeColor="#5B3A9E"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>

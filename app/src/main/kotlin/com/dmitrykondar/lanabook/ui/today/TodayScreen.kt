@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,8 @@ import com.dmitrykondar.lanabook.ui.common.relativeLabel
 import com.dmitrykondar.lanabook.ui.common.weekdayName
 import com.dmitrykondar.lanabook.ui.common.weekdayShort
 import com.dmitrykondar.lanabook.ui.components.EmptyHint
+import com.dmitrykondar.lanabook.ui.components.YarnBall
+import com.dmitrykondar.lanabook.ui.components.Beads
 import com.dmitrykondar.lanabook.ui.components.FabClearance
 import com.dmitrykondar.lanabook.ui.components.Knot
 import com.dmitrykondar.lanabook.ui.components.LanaIcon
@@ -73,10 +77,21 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
   val open = { t: TaskSummary -> actions.navigate(TaskKey(t.id)) }
   LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = FabClearance) {
     item {
+      val all = ui.overdue + ui.timed + ui.anytime
+      val done = all.count { it.isDone }
       ScreenHeader(
-        title = ui.date.weekdayName(),
-        subtitle = "${ui.date.dayMonth()} · ${ui.openCount} open",
+        title = greeting(ui.now),
+        subtitle = "${ui.date.weekdayName()} · ${ui.date.dayMonth()}",
         modifier = Modifier.padding(top = 24.dp),
+        titleTrailing = { YarnBall(size = 30.dp) },
+        below = {
+          if (all.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              Beads(done, all.size, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)
+              Text("$done of ${all.size} done", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+          }
+        },
         action = { RoundIconButton(R.drawable.ic_search, "Search", onClick = { actions.navigate(SearchKey()) }) },
       )
     }
@@ -95,7 +110,7 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
     }
 
     item {
-      SectionTitle("Thread") {
+      SectionTitle("Your thread") {
         if (ui.anytime.isNotEmpty()) Pill("Anytime · ${ui.anytime.size}")
       }
     }
@@ -128,14 +143,16 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
 private fun DayPageCard(text: String?, onClick: () -> Unit) {
   Surface(
     onClick = onClick,
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    border = androidx.compose.foundation.BorderStroke(1.dp, LanabookTheme.colors.line),
-    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp),
+    shape = RoundedCornerShape(24.dp),
+    color = MaterialTheme.colorScheme.primaryContainer,
+    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp),
   ) {
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("Day page")
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLowest), contentAlignment = Alignment.Center) {
+        LanaIcon(R.drawable.ic_sun, null, tint = MaterialTheme.colorScheme.primary)
+      }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("DAY PAGE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
         Text(
           text ?: "Write a line about today…",
           style = MaterialTheme.typography.bodyMedium,
@@ -157,8 +174,16 @@ private fun SectionTitle(text: String, trailing: (@Composable () -> Unit)? = nul
   }
 }
 
+/** The thread runs down behind the knots as a stitched (dashed) line. */
 private fun Modifier.thread(color: Color, x: Dp) = drawBehind {
-  drawLine(color, Offset(x.toPx(), 0f), Offset(x.toPx(), size.height), strokeWidth = 2.dp.toPx())
+  drawLine(
+    color,
+    Offset(x.toPx(), 0f),
+    Offset(x.toPx(), size.height),
+    strokeWidth = 3.dp.toPx(),
+    cap = StrokeCap.Round,
+    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())),
+  )
 }
 
 @Composable
@@ -183,9 +208,23 @@ private fun ThreadRow(
 @Composable
 private fun NowMarker(time: String) {
   val primary = MaterialTheme.colorScheme.primary
-  Row(Modifier.fillMaxWidth().thread(LanabookTheme.colors.threadLine, ThreadX).padding(horizontal = 20.dp).height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+  Row(Modifier.fillMaxWidth().thread(LanabookTheme.colors.threadLine, ThreadX).padding(horizontal = 20.dp).height(28.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(time, style = MaterialTheme.typography.labelMedium, color = primary, modifier = Modifier.width(TimeColumn))
-    Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(12.dp).clip(CircleShape).background(primary)) }
-    Box(Modifier.weight(1f).height(2.dp).background(primary))
+    Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(14.dp).clip(CircleShape).background(primary)) }
+    Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(primary))
+    Text(
+      "now",
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onPrimary,
+      modifier = Modifier.padding(start = 8.dp).clip(CircleShape).background(primary).padding(horizontal = 9.dp, vertical = 3.dp),
+    )
   }
 }
+
+/** "Good morning", "Good afternoon" or "Good evening". */
+private fun greeting(now: java.time.LocalTime): String =
+  when (now.hour) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    else -> "Good evening"
+  }

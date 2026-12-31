@@ -32,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,9 +67,11 @@ import com.dmitrykondar.lanabook.ui.common.displayTitle
 import com.dmitrykondar.lanabook.ui.common.preview
 import com.dmitrykondar.lanabook.ui.common.label
 import com.dmitrykondar.lanabook.ui.common.relativeLabel
+import com.dmitrykondar.lanabook.ui.components.Beads
 import com.dmitrykondar.lanabook.ui.components.FolderPickerDialog
 import com.dmitrykondar.lanabook.ui.components.Knot
 import com.dmitrykondar.lanabook.ui.components.LanaDatePickerDialog
+import com.dmitrykondar.lanabook.ui.components.BackPill
 import com.dmitrykondar.lanabook.ui.components.LanaIcon
 import com.dmitrykondar.lanabook.ui.components.LanaTimePickerDialog
 import com.dmitrykondar.lanabook.ui.components.Pill
@@ -124,10 +125,7 @@ fun TaskDetailScreen(taskId: Long) {
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     // Top bar
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = actions::back) {
-        LanaIcon(R.drawable.ic_back, null, size = 24.dp)
-        Text(if (isSubtask) "Task" else "Back", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-      }
+      BackPill(if (isSubtask) "Task" else "Back", onClick = actions::back)
       Box(Modifier.weight(1f))
       Box {
         IconButton(onClick = { menu = true }) { LanaIcon(R.drawable.ic_more, "More options") }
@@ -232,15 +230,7 @@ fun TaskDetailScreen(taskId: Long) {
           val done = s.subtasks.count { it.isDone }
           Column(Modifier.padding(top = 22.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel(if (s.subtasks.isEmpty()) "Subtasks" else "Subtasks · $done of ${s.subtasks.size}") {
-              if (s.subtasks.isNotEmpty()) {
-                LinearProgressIndicator(
-                  progress = { done.toFloat() / s.subtasks.size },
-                  color = yarn.colors().ink,
-                  trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                  drawStopIndicator = {},
-                  modifier = Modifier.width(96.dp),
-                )
-              }
+              if (s.subtasks.isNotEmpty()) Beads(done, s.subtasks.size, yarn.colors().ink, yarn.colors().fill)
             }
           }
         }
@@ -362,7 +352,8 @@ private fun CommentBubble(comment: Comment, today: java.time.LocalDate, onDelete
   Box(Modifier.padding(bottom = 8.dp)) {
     Column(
       Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(14.dp))
+        // A speech bubble: round except the corner nearest the speaker.
+        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 6.dp))
         .background(MaterialTheme.colorScheme.surfaceVariant)
         .combinedClickable(onClick = {}, onLongClick = { menu = true }, onLongClickLabel = "Comment options")
         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -386,7 +377,7 @@ private fun CommentBar(onSend: (String) -> Unit) {
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 44.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+      Box(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
         BasicTextField(
           state = text,
           textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -406,7 +397,7 @@ private fun CommentBar(onSend: (String) -> Unit) {
           text.clearText()
         },
         enabled = text.text.isNotBlank(),
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(48.dp),
       ) {
         LanaIcon(R.drawable.ic_send, "Send comment", size = 20.dp)
       }

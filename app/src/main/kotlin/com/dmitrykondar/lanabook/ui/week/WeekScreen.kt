@@ -56,6 +56,9 @@ import com.dmitrykondar.lanabook.ui.components.RoundIconButton
 import com.dmitrykondar.lanabook.ui.components.ScreenHeader
 import com.dmitrykondar.lanabook.ui.components.SectionLabel
 import com.dmitrykondar.lanabook.ui.components.TaskListRow
+import com.dmitrykondar.lanabook.ui.components.YarnBall
+import com.dmitrykondar.lanabook.model.Yarn
+import androidx.compose.ui.unit.sp
 import com.dmitrykondar.lanabook.ui.navigation.SearchKey
 import com.dmitrykondar.lanabook.ui.navigation.TaskKey
 import com.dmitrykondar.lanabook.ui.theme.colors
@@ -79,7 +82,7 @@ fun WeekScreen(viewModel: WeekViewModel = hiltViewModel()) {
   LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = list, contentPadding = PaddingValues(bottom = 112.dp)) {
     item {
       ScreenHeader(
-        "Week",
+        "This week",
         "${ui.today.dayMonth()} – ${last.dayMonth()}",
         modifier = Modifier.padding(top = 24.dp),
         action = { RoundIconButton(R.drawable.ic_search, "Search", onClick = { actions.navigate(SearchKey()) }) },
@@ -138,8 +141,8 @@ private fun DayStrip(ui: WeekUiState, selected: Int?, onPick: (Int) -> Unit) {
         }
       Column(
         Modifier.weight(1f)
-          .height(64.dp)
-          .clip(RoundedCornerShape(18.dp))
+          .height(70.dp)
+          .clip(RoundedCornerShape(22.dp))
           .background(bg)
           .selectable(selected = isSelected, role = Role.Tab) { onPick(i) }
           .semantics { contentDescription = "${day.date.weekdayShort()} ${day.date.dayOfMonth}${if (isToday) ", today" else ""}, ${day.tasks.size} tasks" },
@@ -147,10 +150,10 @@ private fun DayStrip(ui: WeekUiState, selected: Int?, onPick: (Int) -> Unit) {
         verticalArrangement = Arrangement.Center,
       ) {
         Text(day.date.weekdayShort(), style = MaterialTheme.typography.labelMedium, color = fg.copy(alpha = 0.85f))
-        Text(day.date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = fg)
-        Row(Modifier.height(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(day.date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = fg)
+        Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
           day.tasks.filter { !it.isDone }.map { it.yarn }.distinct().take(3).forEach { y ->
-            Box(Modifier.size(5.dp).clip(CircleShape).background(if (isSelected) fg else y.colors().ink))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(if (isSelected) fg else y.colors().ink))
           }
         }
       }
@@ -161,16 +164,18 @@ private fun DayStrip(ui: WeekUiState, selected: Int?, onPick: (Int) -> Unit) {
 @Composable
 private fun InboxTray(inbox: List<TaskSummary>, today: LocalDate, onSchedule: (TaskSummary, LocalDate) -> Unit, onOpen: (TaskSummary) -> Unit) {
   if (inbox.isEmpty()) return
+  val peach = Yarn.CLAY.colors()
   Surface(
-    color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    shape = RoundedCornerShape(20.dp),
+    color = peach.fill,
+    contentColor = peach.ink,
+    shape = RoundedCornerShape(24.dp),
     modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
   ) {
     Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Inbox · ${inbox.size} to schedule", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        Text("Tap to place", style = MaterialTheme.typography.bodySmall)
+      Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        YarnBall(size = 26.dp)
+        Text("Inbox · ${inbox.size} to place", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text("Tap to pick a day", style = MaterialTheme.typography.bodySmall)
       }
       LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(inbox, key = { it.id }) { t -> InboxChip(t, today, onSchedule, onOpen) }
@@ -186,12 +191,12 @@ private fun InboxChip(task: TaskSummary, today: LocalDate, onSchedule: (TaskSumm
   Box {
     Surface(
       onClick = { menu = true },
-      shape = RoundedCornerShape(12.dp),
+      shape = CircleShape,
       color = MaterialTheme.colorScheme.surfaceContainerLowest,
       contentColor = MaterialTheme.colorScheme.onSurface,
       shadowElevation = 1.dp,
     ) {
-      Row(Modifier.heightIn(min = 40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Row(Modifier.heightIn(min = 40.dp).padding(start = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(task.yarn.colors().ink))
         Text(task.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
       }

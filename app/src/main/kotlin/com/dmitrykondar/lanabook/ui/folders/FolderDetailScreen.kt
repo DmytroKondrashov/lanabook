@@ -39,6 +39,7 @@ import com.dmitrykondar.lanabook.ui.common.displayTitle
 import com.dmitrykondar.lanabook.ui.common.preview
 import com.dmitrykondar.lanabook.ui.common.whenLabel
 import com.dmitrykondar.lanabook.ui.components.EmptyHint
+import com.dmitrykondar.lanabook.ui.components.BackPill
 import com.dmitrykondar.lanabook.ui.components.LanaIcon
 import com.dmitrykondar.lanabook.ui.components.SectionLabel
 import com.dmitrykondar.lanabook.ui.components.TaskListRow
@@ -70,10 +71,7 @@ fun FolderDetailScreen(folderId: Long) {
 
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = actions::back) {
-        LanaIcon(R.drawable.ic_back, null, size = 24.dp)
-        Text("Back", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-      }
+      BackPill("Back", onClick = actions::back)
       Box(Modifier.weight(1f))
       IconButton(onClick = { actions.navigate(SearchKey(folderId = folderId)) }) { LanaIcon(R.drawable.ic_search, "Search in this folder") }
       Box {

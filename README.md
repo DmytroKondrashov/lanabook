@@ -60,7 +60,9 @@ full-text index (search uses `LIKE`, fine for personal-sized data).
 - **Architecture:** MVVM — `ViewModel` exposing `StateFlow`, single activity, assisted-inject VMs for detail screens
 - **Data:** Room (SQLite); schemas exported to `app/schemas/` (commit them — needed for migrations)
 - **DI:** Hilt + KSP
-- **Fonts:** Bricolage Grotesque and Inter (both SIL Open Font License 1.1), bundled in `res/font`
+- **Design:** v2 “Softer” from the design canvas — pastel yarn palette with a periwinkle accent,
+  rounded shapes, floating bottom bar, stitched thread and a yarn-ball mascot in quiet places
+- **Fonts:** Fredoka (headings) and Nunito (text), both SIL Open Font License 1.1, bundled in `res/font`
 
 ## Layout
 ```

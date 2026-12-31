@@ -52,6 +52,7 @@ import com.dmitrykondar.lanabook.ui.common.LocalAppActions
 import com.dmitrykondar.lanabook.ui.common.dayMonth
 import com.dmitrykondar.lanabook.ui.common.weekdayName
 import com.dmitrykondar.lanabook.ui.components.FolderPickerDialog
+import com.dmitrykondar.lanabook.ui.components.BackPill
 import com.dmitrykondar.lanabook.ui.components.LanaIcon
 import com.dmitrykondar.lanabook.ui.components.Pill
 import com.dmitrykondar.lanabook.ui.components.SectionLabel
@@ -86,10 +87,7 @@ fun NoteEditorScreen(noteId: Long?, dayPage: LocalDate?) {
 
   Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = actions::back) {
-        LanaIcon(R.drawable.ic_back, null, size = 24.dp)
-        Text("Back", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-      }
+      BackPill("Back", onClick = actions::back)
       Box(Modifier.weight(1f))
       if (!isDayPage) {
         val pinned = note?.pinned == true
