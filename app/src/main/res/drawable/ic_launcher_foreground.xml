@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lanabook mark: a thread running down and across, with two knots on it. -->
+<!-- Lanabook icon, option A "Peekaboo reader": a bunny peeking over an open book. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M45.9,35.1V64.8H70.2"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="4.05"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M39.825,44.55a6.075,6.075 0 1,0 12.15,0a6.075,6.075 0 1,0 -12.15,0"
-        android:fillColor="#4353C4"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="4.05" />
-    <path
-        android:pathData="M57.375,64.8a6.075,6.075 0 1,0 12.15,0a6.075,6.075 0 1,0 -12.15,0"
-        android:fillColor="#FCEFC9"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="4.05" />
+    <group android:scaleX="0.75" android:scaleY="0.75" android:pivotX="54" android:pivotY="54">
+        <group android:rotation="-14" android:pivotX="45" android:pivotY="35">
+            <path android:pathData="M38.5,35 a6.5,13.5 0 1,0 13,0 a6.5,13.5 0 1,0 -13,0" android:fillColor="#FFFFFF" />
+            <path android:pathData="M42,36.5 a3,9 0 1,0 6,0 a3,9 0 1,0 -6,0" android:fillColor="#FFB7CC" />
+        </group>
+        <group android:rotation="14" android:pivotX="63" android:pivotY="35">
+            <path android:pathData="M56.5,35 a6.5,13.5 0 1,0 13,0 a6.5,13.5 0 1,0 -13,0" android:fillColor="#FFFFFF" />
+            <path android:pathData="M60,36.5 a3,9 0 1,0 6,0 a3,9 0 1,0 -6,0" android:fillColor="#FFB7CC" />
+        </group>
+        <path android:pathData="M37,58 a17,15 0 1,0 34,0 a17,15 0 1,0 -34,0" android:fillColor="#FFFFFF" />
+        <path android:pathData="M45.6,55 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0 M57.6,55 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" android:fillColor="#2A2433" />
+        <path android:pathData="M48,54.2 a0.8,0.8 0 1,0 1.6,0 a0.8,0.8 0 1,0 -1.6,0 M60,54.2 a0.8,0.8 0 1,0 1.6,0 a0.8,0.8 0 1,0 -1.6,0" android:fillColor="#FFFFFF" />
+        <path android:pathData="M52.2,59 h3.6 l-1.8,2.2z" android:fillColor="#F2789F" />
+        <path android:pathData="M41,60 a3,1.9 0 1,0 6,0 a3,1.9 0 1,0 -6,0 M61,60 a3,1.9 0 1,0 6,0 a3,1.9 0 1,0 -6,0" android:fillColor="#FFB7CC" android:fillAlpha="0.85" />
+        <path android:pathData="M20,70 L54,76 L88,70 L88,88 L54,94 L20,88 Z" android:fillColor="#F7C948" />
+        <path android:pathData="M54,72 C46,67 30,66 22,68 L22,85 C30,83 46,84 54,89 Z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M54,72 C62,67 78,66 86,68 L86,85 C78,83 62,84 54,89 Z" android:fillColor="#FFFDF6" />
+        <path android:pathData="M27,74 C34,72.5 46,73 51,76 M81,74 C74,72.5 62,73 57,76 M27,78 C34,76.5 46,77 51,80 M81,78 C74,76.5 62,77 57,80 M27,82 C34,80.5 46,81 51,84 M81,82 C74,80.5 62,81 57,84" android:strokeColor="#E7DDC8" android:strokeWidth="1" android:strokeLineCap="round" android:fillColor="#00000000" />
+        <path android:pathData="M38.4,69 a4.6,3.3 0 1,0 9.2,0 a4.6,3.3 0 1,0 -9.2,0 M60.4,69 a4.6,3.3 0 1,0 9.2,0 a4.6,3.3 0 1,0 -9.2,0" android:fillColor="#FFFFFF" android:strokeColor="#E4DDEE" android:strokeWidth="0.8" />
+    </group>
 </vector>

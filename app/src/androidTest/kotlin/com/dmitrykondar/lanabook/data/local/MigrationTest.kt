@@ -31,6 +31,21 @@ class MigrationTest {
     }
   }
 
+  @Test
+  fun v2ToV3KeepsTasksAndNotesAndAddsLinks() {
+    helper.createDatabase(DB, 2).use { db ->
+      db.execSQL("INSERT INTO tasks (id, title, description, is_done, sort_order, created_at, board_position) VALUES (1, 'Pack', '', 0, 0, 0, 0)")
+      db.execSQL("INSERT INTO notes (id, title, body, kind, pinned, created_at, updated_at) VALUES (1, 'Ideas', '', 'NOTE', 0, 0, 0)")
+    }
+    helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+      db.execSQL("INSERT INTO task_notes (task_id, note_id) VALUES (1, 1)")
+      db.query("SELECT COUNT(*) FROM task_notes").use { c ->
+        c.moveToFirst()
+        assertEquals(1, c.getInt(0))
+      }
+    }
+  }
+
   private companion object {
     const val DB = "migration-test"
   }

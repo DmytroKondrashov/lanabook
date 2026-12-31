@@ -46,6 +46,8 @@ data class TaskSummary(
   val columnId: Long? = null,
   val boardName: String? = null,
   val columnName: String? = null,
+  /** How many notes are attached. */
+  val noteCount: Int = 0,
 ) {
   val isSubtask: Boolean
     get() = parentId != null

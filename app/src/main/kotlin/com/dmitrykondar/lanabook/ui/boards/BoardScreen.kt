@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dmitrykondar.lanabook.R
@@ -81,6 +83,7 @@ import com.dmitrykondar.lanabook.ui.common.whenLabel
 import com.dmitrykondar.lanabook.ui.components.CompletionDialog
 import com.dmitrykondar.lanabook.ui.components.FolderEditDialog
 import com.dmitrykondar.lanabook.ui.components.Knot
+import com.dmitrykondar.lanabook.ui.components.BackPill
 import com.dmitrykondar.lanabook.ui.components.LanaIcon
 import com.dmitrykondar.lanabook.ui.components.TextInputDialog
 import com.dmitrykondar.lanabook.ui.components.YarnTile
@@ -127,10 +130,7 @@ fun BoardScreen(boardId: Long) {
 
   Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = actions::back) {
-        LanaIcon(R.drawable.ic_back, null, size = 24.dp)
-        Text("Boards", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-      }
+      BackPill("Boards", onClick = actions::back)
       Box(Modifier.weight(1f))
       Box {
         IconButton(onClick = { menu = true }) { LanaIcon(R.drawable.ic_more, "Board options") }
@@ -146,7 +146,7 @@ fun BoardScreen(boardId: Long) {
       YarnTile(R.drawable.ic_board, s.board.yarn, size = 40.dp)
       Column {
         Text(s.board.name, style = MaterialTheme.typography.headlineMedium)
-        Text("Long-press a card to drag it to another column.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Hold a card to move it to another column.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
 
@@ -191,9 +191,9 @@ fun BoardScreen(boardId: Long) {
       item(key = "add-column") {
         Surface(
           onClick = { dialog = BoardDialog.AddColumn },
-          shape = RoundedCornerShape(18.dp),
+          shape = RoundedCornerShape(28.dp),
           color = MaterialTheme.colorScheme.background,
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+          border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
           modifier = Modifier.width(160.dp).heightIn(min = 56.dp),
         ) {
           Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -280,15 +280,20 @@ private fun BoardColumnView(
   Column(
     Modifier.width(ColumnWidth)
       .fillMaxHeight()
-      .clip(RoundedCornerShape(18.dp))
+      .clip(RoundedCornerShape(28.dp))
       .background(if (hovering) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-      .then(if (hovering) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp)) else Modifier)
+      .then(if (hovering) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp)) else Modifier)
       .dragAndDropTarget(shouldStartDragAndDrop = { e -> e.mimeTypes().contains(ClipDescription.MIMETYPE_TEXT_PLAIN) }, target = target),
   ) {
     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 2.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
       if (column.isDone) LanaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.primary, size = 16.dp, modifier = Modifier.padding(end = 6.dp))
-      Text(column.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-      Text(cards.size.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(column.name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text(
+        cards.size.toString(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 9.dp, vertical = 3.dp),
+      )
       Box {
         IconButton(onClick = { menu = true }) { LanaIcon(R.drawable.ic_more, "${column.name} column options", size = 20.dp) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -335,9 +340,9 @@ private fun BoardCard(
   val c = card.yarn.colors()
   Box {
     Surface(
-      shape = RoundedCornerShape(14.dp),
+      shape = RoundedCornerShape(20.dp),
       color = MaterialTheme.colorScheme.surfaceContainerLowest,
-      border = BorderStroke(1.dp, LanabookTheme.colors.line),
+      shadowElevation = 1.dp,
       modifier =
         Modifier.fillMaxWidth()
           // A tap opens the task; a long-press starts a drag carrying the task id. The drag source

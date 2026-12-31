@@ -2,15 +2,29 @@ package com.dmitrykondar.lanabook.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -133,10 +147,10 @@ fun LanabookApp() {
         if (showFab) {
           FloatingActionButton(
             onClick = { actions.openCapture(if (current == NotesKey) CaptureMode.NOTE else CaptureMode.TASK, folderForCapture) },
-            shape = RoundedCornerShape(22.dp),
+            shape = CircleShape,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(64.dp).then(if (tab == null) Modifier.navigationBarsPadding() else Modifier),
+            modifier = Modifier.size(60.dp).then(if (tab == null) Modifier.navigationBarsPadding() else Modifier),
           ) {
             LanaIcon(R.drawable.ic_plus, "Quick capture", tint = MaterialTheme.colorScheme.onPrimary, size = 28.dp)
           }
@@ -176,17 +190,39 @@ private fun selectTab(backStack: MutableList<NavKey>, tab: TabKey) {
   if (tab != TodayKey) backStack.add(tab)
 }
 
+/** A floating, rounded bottom bar; the selected tab sits in a soft bubble. */
 @Composable
 private fun LanaNavBar(selected: TabKey, onSelect: (TabKey) -> Unit) {
-  NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-    TABS.forEach { t ->
-      NavigationBarItem(
-        selected = t.key == selected,
-        onClick = { onSelect(t.key) },
-        icon = { LanaIcon(t.icon, null, tint = if (t.key == selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) },
-        label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
-        colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
-      )
+  Surface(
+    shape = RoundedCornerShape(34.dp),
+    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    shadowElevation = 8.dp,
+    modifier = Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth(),
+  ) {
+    Row(Modifier.height(68.dp).padding(horizontal = 6.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+      TABS.forEach { t ->
+        val on = t.key == selected
+        Column(
+          Modifier.weight(1f)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(24.dp))
+            .selectable(selected = on, role = Role.Tab, onClick = { onSelect(t.key) }),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.Center,
+        ) {
+          Box(
+            Modifier.size(width = 48.dp, height = 30.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
+            contentAlignment = Alignment.Center,
+          ) {
+            LanaIcon(t.icon, null, tint = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, size = 21.dp)
+          }
+          Text(
+            t.label,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+            color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
     }
   }
 }
